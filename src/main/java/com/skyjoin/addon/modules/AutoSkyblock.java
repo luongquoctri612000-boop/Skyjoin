@@ -1,5 +1,6 @@
 package com.skyjoin.addon.modules;
 
+import com.skyjoin.addon.SkyJoinAddon;
 import meteordevelopment.meteorclient.events.game.GameLeftEvent;
 import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.settings.BoolSetting;
@@ -16,7 +17,6 @@ import net.minecraft.client.gui.Element;
 import net.minecraft.client.gui.ParentElement;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
-import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.ClickableWidget;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.client.input.MouseInput;
@@ -86,6 +86,7 @@ public class AutoSkyblock extends Module {
     private int openTries;
     private int findTicks;
     private int loginAttempts;
+    private int heartbeat;
     private long ignoreResetUntil;
 
     public AutoSkyblock() {
@@ -94,6 +95,7 @@ public class AutoSkyblock extends Module {
 
     @Override
     public void onActivate() {
+        SkyJoinAddon.LOG.info("SKYJOIN activated");
         reset();
     }
 
@@ -115,6 +117,10 @@ public class AutoSkyblock extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Post event) {
+        if (++heartbeat % 100 == 0) {
+            SkyJoinAddon.LOG.info("SKYJOIN tick state={} screen={}", state,
+                mc.currentScreen == null ? "null" : mc.currentScreen.getClass().getName());
+        }
         switch (state) {
             case LOGIN -> tickLogin();
             case WAIT -> {
@@ -130,7 +136,16 @@ public class AutoSkyblock extends Module {
 
     private void tickLogin() {
         Screen screen = mc.currentScreen;
-        if (screen == null || screen instanceof HandledScreen) return;
+        if (screen == null) return;
+
+        // Menu da mo san (khong qua man hinh dang nhap): chuyen thang sang buoc bam menu.
+        if (screen instanceof HandledScreen<?> hs) {
+            if (hasTarget(hs)) {
+                state = State.MENU;
+                menuWaited = 0;
+            }
+            return;
+        }
 
         List<Element> all = new ArrayList<>();
         collect(screen, all);
@@ -139,10 +154,21 @@ public class AutoSkyblock extends Module {
         ClickableWidget loginButton = null;
         for (Element e : all) {
             if (field == null && e instanceof TextFieldWidget f) field = f;
-            if (loginButton == null && e instanceof ButtonWidget b && isLoginText(b.getMessage().getString())) {
+            if (loginButton == null && !(e instanceof TextFieldWidget)
+                && e instanceof ClickableWidget b && isLoginText(b.getMessage().getString())) {
                 loginButton = b;
             }
         }
+
+        if (heartbeat % 100 == 1) {
+            SkyJoinAddon.LOG.info("SKYJOIN login screen={} elements={} field={} button={}",
+                screen.getClass().getName(), all.size(), field != null, loginButton != null);
+            for (Element e : all) {
+                String m = e instanceof ClickableWidget c ? c.getMessage().getString() : "";
+                SkyJoinAddon.LOG.info("SKYJOIN el={} msg={}", e.getClass().getName(), m);
+            }
+        }
+
         if (field == null || loginButton == null) return;
 
         if (loginAttempts >= 3) {
@@ -178,6 +204,19 @@ public class AutoSkyblock extends Module {
         Click click = new Click(x, y, new MouseInput(GLFW.GLFW_MOUSE_BUTTON_LEFT, 0));
         screen.mouseClicked(click, false);
         screen.mouseReleased(click);
+    }
+
+    private boolean hasTarget(HandledScreen<?> screen) {
+        if (mc.player == null) return false;
+        String wanted = targetName.get().toLowerCase(Locale.ROOT);
+        for (Slot slot : screen.getScreenHandler().slots) {
+            if (slot.inventory == mc.player.getInventory()) continue;
+            ItemStack stack = slot.getStack();
+            if (!stack.isEmpty() && stack.getName().getString().toLowerCase(Locale.ROOT).contains(wanted)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void tickMenu() {
