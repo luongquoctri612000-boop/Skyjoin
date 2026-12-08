@@ -38,13 +38,13 @@ public class AutoSkyblock extends Module {
 
     private final Setting<String> password = sg.add(new StringSetting.Builder()
         .name("password")
-        .description("Mật khẩu nhập vào màn hình đăng nhập.")
+        .description("Mat khau nhap vao man hinh dang nhap.")
         .defaultValue("612000")
         .build());
 
     private final Setting<Integer> delay = sg.add(new IntSetting.Builder()
         .name("delay-seconds")
-        .description("Số giây đợi sau khi bấm Đăng nhập.")
+        .description("So giay doi sau khi bam Dang nhap.")
         .defaultValue(5)
         .range(1, 30)
         .sliderRange(1, 15)
@@ -52,19 +52,19 @@ public class AutoSkyblock extends Module {
 
     private final Setting<String> targetName = sg.add(new StringSetting.Builder()
         .name("server-name")
-        .description("Tên vật phẩm trong menu cần bấm.")
+        .description("Ten vat pham trong menu can bam.")
         .defaultValue("skyblockfree")
         .build());
 
     private final Setting<Boolean> openMenu = sg.add(new BoolSetting.Builder()
         .name("open-menu")
-        .description("Tự dùng vật phẩm hotbar để mở menu.")
+        .description("Tu dung vat pham hotbar de mo menu.")
         .defaultValue(true)
         .build());
 
     private final Setting<Integer> hotbarSlot = sg.add(new IntSetting.Builder()
         .name("hotbar-slot")
-        .description("Ô hotbar (1-9) chứa vật phẩm mở menu.")
+        .description("O hotbar (1-9) chua vat pham mo menu.")
         .defaultValue(1)
         .range(1, 9)
         .sliderRange(1, 9)
@@ -73,7 +73,7 @@ public class AutoSkyblock extends Module {
 
     private final Setting<Integer> fallbackSlot = sg.add(new IntSetting.Builder()
         .name("fallback-slot")
-        .description("Ô dự phòng của menu (-1 = tắt).")
+        .description("O du phong cua menu (-1 = tat).")
         .defaultValue(13)
         .range(-1, 53)
         .sliderRange(-1, 26)
@@ -89,7 +89,7 @@ public class AutoSkyblock extends Module {
     private long ignoreResetUntil;
 
     public AutoSkyblock() {
-        super(Categories.Misc, "auto-skyblock", "Tự đăng nhập rồi vào cụm SkyblockFree.");
+        super(Categories.Misc, "auto-skyblock", "Tu dang nhap roi vao cum SkyblockFree.");
     }
 
     @Override
@@ -146,7 +146,7 @@ public class AutoSkyblock extends Module {
         if (field == null || loginButton == null) return;
 
         if (loginAttempts >= 3) {
-            warning("Đã thử đăng nhập 3 lần mà vẫn hiện màn hình đăng nhập, dừng lại (kiểm tra mật khẩu).");
+            warning("Da thu dang nhap 3 lan van hien man hinh dang nhap, dung lai (kiem tra mat khau).");
             state = State.DONE;
             return;
         }
@@ -154,7 +154,7 @@ public class AutoSkyblock extends Module {
 
         field.setText(password.get());
         pressButton(screen, loginButton);
-        info("Đã nhập mật khẩu và bấm Đăng nhập, đợi %d giây...", delay.get());
+        info("Da nhap mat khau va bam Dang nhap, doi %d giay...", delay.get());
 
         state = State.WAIT;
         timer = delay.get() * 20;
@@ -162,7 +162,7 @@ public class AutoSkyblock extends Module {
 
     private static boolean isLoginText(String text) {
         String t = text.toLowerCase(Locale.ROOT);
-        return t.contains("đăng nhập") || t.contains("dang nhap") || t.contains("login") || t.contains("log in");
+        return t.contains("\u0111\u0103ng nh\u1eadp") || t.contains("dang nhap") || t.contains("login") || t.contains("log in");
     }
 
     private static void collect(Element element, List<Element> out) {
@@ -182,7 +182,7 @@ public class AutoSkyblock extends Module {
 
     private void tickMenu() {
         if (mc.player == null || mc.world == null || mc.interactionManager == null) {
-            if (++menuWaited > 20 * 40) giveUp("Chờ vào thế giới quá lâu.");
+            if (++menuWaited > 20 * 40) giveUp("Cho vao the gioi qua lau.");
             return;
         }
 
@@ -193,7 +193,7 @@ public class AutoSkyblock extends Module {
         if (mc.currentScreen != null) return;
 
         if (++menuWaited > 20 * 40) {
-            giveUp("Không mở được menu chọn cụm.");
+            giveUp("Khong mo duoc menu chon cum.");
             return;
         }
         if (!openMenu.get()) return;
@@ -202,7 +202,7 @@ public class AutoSkyblock extends Module {
         openCooldown = 20;
 
         if (++openTries > 8) {
-            giveUp("Thử mở menu 8 lần không được, kiểm tra lại hotbar-slot.");
+            giveUp("Thu mo menu 8 lan khong duoc, kiem tra lai hotbar-slot.");
             return;
         }
 
@@ -233,14 +233,14 @@ public class AutoSkyblock extends Module {
             if (++findTicks < 60) return;
             int fb = fallbackSlot.get();
             if (fb < 0 || fb >= handler.slots.size()) {
-                giveUp("Không thấy vật phẩm '" + targetName.get() + "' trong menu.");
+                giveUp("Khong thay vat pham '" + targetName.get() + "' trong menu.");
                 return;
             }
             target = handler.slots.get(fb);
         }
 
         mc.interactionManager.clickSlot(handler.syncId, target.id, 0, SlotActionType.PICKUP, mc.player);
-        info("Đã bấm vào %s.", targetName.get());
+        info("Da bam vao %s.", targetName.get());
 
         state = State.DONE;
         ignoreResetUntil = System.currentTimeMillis() + 20_000;
